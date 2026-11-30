@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CyberWatch | Siber Güvenlik Tehdit & Zaafiyet Bilgilendirme Portalı</title>
+  <link rel="stylesheet" href="style.css">
+  <!-- Google Fonts: JetBrains Mono & Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+</head>
+<body>
+  <div class="cyber-grid-bg"></div>
+
+  <div class="app-layout">
+    <!-- Üst Header & Canlı Tehdit Durumu -->
+    <header class="cyber-header">
+      <div class="header-top">
+        <div class="brand">
+          <div class="brand-badge">
+            <span class="radar-dot"></span>
+            <span class="cyber-icon">🛡️</span>
+          </div>
+          <div>
+            <div class="brand-title-wrap">
+              <h1>CyberWatch</h1>
+              <span class="live-pill"><span class="pulse"></span> CANLI İSTİHBARAT</span>
+            </div>
+            <p class="brand-desc">Küresel Siber Tehdit & İstismar Edilen Zaafiyetler (CVE) Takip Portalı</p>
+          </div>
+        </div>
+
+        <!-- Canlı Durum ve Hızlı Eylemler -->
+        <div class="header-actions">
+          <div class="threat-level-badge level-elevated" id="global-threat-level">
+            <span class="badge-sub">KÜRESEL TEHDİT SEVİYESİ</span>
+            <span class="badge-main" id="threat-level-text">⚠️ YÜKSEK (ELEVATED)</span>
+          </div>
+          <button type="button" id="refresh-btn" class="btn btn-cyber" title="Verileri Yenile">
+            <span class="refresh-icon">🔄</span>
+            <span>Verileri Güncelle</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Bilgi İpuçları Şeridi -->
+      <div class="ticker-bar">
+        <span class="ticker-label">🚨 SON UYARI:</span>
+        <div class="ticker-content" id="ticker-text">
+          CISA KEV kataloğundaki aktif istismar edilen zaafiyetler yükleniyor...
+        </div>
+      </div>
+    </header>
+
+    <!-- KPI / İstatistik Özet Kartları -->
+    <section class="kpi-grid">
+      <div class="kpi-card glass">
+        <div class="kpi-icon-box cyan">⚡</div>
+        <div class="kpi-info">
+          <span class="kpi-label">Aktif İstismar Edilen Zaafiyet</span>
+          <span class="kpi-value" id="kpi-total-cve">-</span>
+          <span class="kpi-sub">CISA KEV Kataloğu</span>
+        </div>
+      </div>
+
+      <div class="kpi-card glass">
+        <div class="kpi-icon-box red">💀</div>
+        <div class="kpi-info">
+          <span class="kpi-label">Ransomware (Fidye Yazılımı)</span>
+          <span class="kpi-value red-text" id="kpi-ransomware-count">-</span>
+          <span class="kpi-sub">Aktif Saldırılarda Kullanılan</span>
+        </div>
+      </div>
+
+      <div class="kpi-card glass">
+        <div class="kpi-icon-box yellow">🎯</div>
+        <div class="kpi-info">
+          <span class="kpi-label">En Çok Hedeflenen Üretici</span>
+          <span class="kpi-value small-val" id="kpi-top-vendor">-</span>
+          <span class="kpi-sub" id="kpi-top-vendor-count">Kritik zaafiyet sayısı</span>
+        </div>
+      </div>
+
+      <div class="kpi-card glass">
+        <div class="kpi-icon-box green">⏱️</div>
+        <div class="kpi-info">
+          <span class="kpi-label">Son Güncelleme Zamanı</span>
+          <span class="kpi-value small-val" id="kpi-last-updated">-</span>
+          <span class="kpi-sub">Otomatik senkronize</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Navigasyon Sekmeleri -->
+    <nav class="cyber-tabs">
+      <button type="button" class="tab-btn active" data-tab="tab-threats">
+        <span>🛡️</span> Aktif Tehdit & Zaafiyetler (<span id="tab-threats-count">0</span>)
+      </button>
+      <button type="button" class="tab-btn" data-tab="tab-ip-checker">
+        <span>🔍</span> Hızlı IP & Tehdit Analiz Aracı
+      </button>
+      <button type="button" class="tab-btn" data-tab="tab-guidelines">
+        <span>📘</span> Temel Siber Güvenlik Rehberi
+      </button>
+      <button type="button" class="tab-btn" data-tab="tab-watchlist">
+        <span>⭐</span> Takip Listem (<span id="watchlist-count">0</span>)
+      </button>
+    </nav>
+
+    <!-- ========================================================
+         SEKME 1: TEHDİTLER & ZAAFIYETLER LİSTESİ
+         ======================================================== -->
+    <section id="tab-threats" class="tab-content active">
+      <!-- Filtreler ve Arama Çubuğu -->
+      <div class="filter-panel glass">
+        <div class="search-box">
+          <span class="search-icon">🔎</span>
+          <input 
+            type="text" 
+            id="threat-search-input" 
+            placeholder="CVE Kodu, Üretici veya Ürün ara... (Örn: CVE-2024, Microsoft, Apple, Cisco, Linux)"
+            aria-label="Tehdit Ara"
+          >
+          <button type="button" id="search-clear-btn" class="clear-btn" hidden>&times;</button>
+        </div>
+
+        <div class="filter-controls">
+          <!-- Üretici Filtresi -->
+          <div class="select-wrapper">
+            <select id="vendor-filter" aria-label="Üretici Seç">
+              <option value="all">Tüm Üreticiler</option>
+              <option value="Microsoft">Microsoft</option>
+              <option value="Apple">Apple</option>
+              <option value="Google">Google</option>
+              <option value="Cisco">Cisco</option>
+              <option value="Apache">Apache</option>
+              <option value="Adobe">Adobe</option>
+              <option value="Linux">Linux</option>
+              <option value="Fortinet">Fortinet</option>
+            </select>
+          </div>
+
+          <!-- Fidye Yazılımı Filtresi -->
+          <button type="button" id="ransomware-filter-btn" class="btn btn-filter" data-active="false">
+            <span>💀 Yalnızca Ransomware Tehditleri</span>
+          </button>
+
+          <!-- Sıralama -->
+          <div class="select-wrapper">
+            <select id="sort-filter" aria-label="Sıralama">
+              <option value="date-desc">En Yeni Eklenenler</option>
+              <option value="date-asc">Eski Tarihliler</option>
+              <option value="cve-desc">CVE Koduna Göre (Z-A)</option>
+              <option value="cve-asc">CVE Koduna Göre (A-Z)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Hızlı Üretici Etiketleri -->
+        <div class="quick-tags" id="vendor-quick-tags">
+          <span class="tag-title">Popüler:</span>
+          <button type="button" class="vendor-tag active" data-vendor="all">Tümü</button>
+          <button type="button" class="vendor-tag" data-vendor="Microsoft">Microsoft</button>
+          <button type="button" class="vendor-tag" data-vendor="Apple">Apple</button>
+          <button type="button" class="vendor-tag" data-vendor="Google">Google</button>
+          <button type="button" class="vendor-tag" data-vendor="Cisco">Cisco</button>
+          <button type="button" class="vendor-tag" data-vendor="Fortinet">Fortinet</button>
+        </div>
+      </div>
+
+      <!-- Durum / Yükleniyor Bildirimi -->
+      <div id="threat-status" class="status-box glass" hidden>
+        <div class="cyber-spinner"></div>
+        <p id="threat-status-msg">CISA Siber Tehdit Kataloğu Çekiliyor...</p>
+      </div>
+
+      <!-- Tehdit Kartları Grid -->
+      <div class="threat-grid" id="threat-cards-container">
+        <!-- JS dinamik dolduracak -->
+      </div>
+
+      <!-- Sayfalama (Pagination) -->
+      <div class="pagination-bar" id="pagination-controls">
+        <button type="button" id="prev-page-btn" class="btn btn-sm">⬅️ Önceki</button>
+        <span id="page-indicator" class="page-indicator">Sayfa 1 / 1</span>
+        <button type="button" id="next-page-btn" class="btn btn-sm">Sonraki ➡️</button>
+      </div>
+    </section>
+
+    <!-- ========================================================
+         SEKME 2: HIZLI IP / ALAN ADI TEHDİT ANALİZİ
+         ======================================================== -->
+    <section id="tab-ip-checker" class="tab-content">
+      <div class="glass tool-card">
+        <div class="tool-head">
+          <span class="tool-icon">🌐</span>
+          <div>
+            <h3>Canlı IP & Host İstihbarat Analizörü</h3>
+            <p>Bir IP adresinin veya alan adının coğrafi konumunu, ISP ve siber itibarını anlık ücretsiz API ile sorgulayın.</p>
+          </div>
+        </div>
+
+        <form id="ip-check-form" class="ip-form">
+          <div class="ip-input-wrap">
+            <span class="ip-icon">💻</span>
+            <input 
+              type="text" 
+              id="ip-input" 
+              placeholder="Örn: 8.8.8.8 veya kendi IP adresinizi sorgulamak için boş bırakın..."
+              aria-label="IP Adresi"
+            >
+          </div>
+          <button type="submit" class="btn btn-cyber">Analiz Et</button>
+          <button type="button" id="my-ip-btn" class="btn btn-outline">Benim IP Adresim</button>
+        </form>
+
+        <div id="ip-result" class="ip-result-box" hidden>
+          <!-- JS dinamik dolduracak -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================
+         SEKME 3: SİBER GÜVENLİK REHBERİ
+         ======================================================== -->
+    <section id="tab-guidelines" class="tab-content">
+      <div class="guidelines-grid">
+        <div class="guide-card glass">
+          <div class="guide-icon">🎣</div>
+          <h4>Oltalama (Phishing) Saldırıları</h4>
+          <p>Saldırganlar banka, kargo veya kurum taklidi yaparak sahte e-postalar gönderir.</p>
+          <ul>
+            <li>Gönderici e-posta adresinin domain uzantısını dikkatle kontrol edin.</li>
+            <li>"Acil!", "Hesabınız askıya alındı" gibi panik yaratan iletilere şüpheyle yaklaşın.</li>
+            <li>E-posta içindeki bağlantılara doğrudan tıklamayın, adresi kendiniz yazın.</li>
+          </ul>
+        </div>
+
+        <div class="guide-card glass">
+          <div class="guide-icon">🔑</div>
+          <h4>Güçlü Parola & 2FA / MFA</h4>
+          <p>Zayıf veya tekrar edilen parolalar, veri sızıntılarında en büyük risk faktörüdür.</p>
+          <ul>
+            <li>En az 12-16 karakter, harf, rakam ve sembol içeren parolalar kullanın.</li>
+            <li>Tüm önemli hesaplarınızda İki Aşamalı Doğrulama (2FA/TOTP) aktifleştirin.</li>
+            <li>Parola yöneticisi (Bitwarden, 1Password vb.) kullanarak benzersiz parolalar üretin.</li>
+          </ul>
+        </div>
+
+        <div class="guide-card glass">
+          <div class="guide-icon">🔄</div>
+          <h4>Yama ve Güncelleme Yönetimi</h4>
+          <p>CISA kataloğundaki zaafiyetlerin %90'ı güncellenmemiş sistemler üzerinden sızar.</p>
+          <ul>
+            <li>İşletim sistemi (Windows, macOS, Linux) güncellemelerini geciktirmeyin.</li>
+            <li>Router ve modem yazılımlarını (firmware) periyodik kontrol edin.</li>
+            <li>Kullanılmayan eski yazılım ve eklentileri derhal kaldırın.</li>
+          </ul>
+        </div>
+
+        <div class="guide-card glass">
+          <div class="guide-icon">🛡️</div>
+          <h4>Sıfır Güven (Zero Trust) İlkesi</h4>
+          <p>"Asla güvenme, her zaman doğrula" yaklaşımı modern güvenliğin temelidir.</p>
+          <ul>
+            <li>Ağ içindeki hiçbir cihaz veya kullanıcı otomatik olarak güvenilir kabul edilmez.</li>
+            <li>En düşük yetki prensibi (Least Privilege) uygulayın.</li>
+            <li>Düzenli ve izole edilmiş çevrimdışı yedekleme (3-2-1 kuralı) yapın.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================
+         SEKME 4: TAKİP LİSTEM (WATCHLIST)
+         ======================================================== -->
+    <section id="tab-watchlist" class="tab-content">
+      <div class="watchlist-head glass">
+        <div>
+          <h3>⭐ Takibe Alınan Zaafiyetler</h3>
+          <p>Önemli bularak yıldızladığınız tehditler tarayıcınızın yerel hafızasında (LocalStorage) saklanır.</p>
+        </div>
+        <button type="button" id="clear-watchlist-btn" class="btn btn-sm btn-outline">Tümünü Temizle</button>
+      </div>
+      <div class="threat-grid" id="watchlist-cards-container">
+        <!-- JS dinamik dolduracak -->
+      </div>
+    </section>
+
+    <!-- Alt Bilgi (Footer) -->
+    <footer class="cyber-footer">
+      <div class="footer-info">
+        <p>
+          ⚡ Tehdit Verileri: <strong>CISA (Cybersecurity and Infrastructure Security Agency)</strong> Resmi KEV Kataloğu.
+        </p>
+        <p class="tech-stack-info">
+          HTML5 • Modern CSS3 (Cyber HUD & Glassmorphism) • Vanilla JavaScript (ES6+ Asenkron API)
+        </p>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Detay Modalı (Modal) -->
+  <div id="threat-modal" class="modal-backdrop" hidden>
+    <div class="modal-card glass">
+      <div class="modal-head">
+        <div class="modal-badge-row">
+          <span id="modal-cve-id" class="cve-pill">CVE-2024-XXXX</span>
+          <span id="modal-ransomware-badge" class="danger-pill">RANSOMWARE İLİŞKİLİ</span>
+        </div>
+        <button type="button" id="modal-close-btn" class="modal-close" title="Kapat">&times;</button>
+      </div>
+
+      <div class="modal-body">
+        <h3 id="modal-title">Zaafiyet Başlığı</h3>
+        
+        <div class="meta-row">
+          <div>
+            <span class="meta-title">Üretici / Proje:</span>
+            <strong id="modal-vendor">Microsoft</strong>
+          </div>
+          <div>
+            <span class="meta-title">Etkilenen Ürün:</span>
+            <strong id="modal-product">Windows Kernel</strong>
+          </div>
+          <div>
+            <span class="meta-title">Eklenme Tarihi:</span>
+            <strong id="modal-date">2024-11-20</strong>
+          </div>
+        </div>
+
+        <div class="modal-section">
+          <h4>📝 Zaafiyet Açıklaması</h4>
+          <p id="modal-desc">Açıklama yükleniyor...</p>
+        </div>
+
+        <div class="modal-section alert-box">
+          <h4>⚠️ Alınması Gereken Önlem / Aksiyon</h4>
+          <p id="modal-action">Yama uygulanmalı.</p>
+        </div>
+
+        <div class="modal-footer-row">
+          <a id="modal-nvd-link" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-cyber">
+            <span>🔗 NIST NVD Veritabanında İncele</span>
+          </a>
+          <button type="button" id="modal-toggle-watch-btn" class="btn btn-outline">
+            ⭐ Takip Listeme Ekle
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
